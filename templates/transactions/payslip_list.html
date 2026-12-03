@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Payslips – PayTrack{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-0">{% if is_admin %}Salary Payslips{% else %}My Payslips{% endif %}</h2>
+        <span class="text-muted small">{% if is_admin %}View, filter, and download employee monthly salary slips{% else %}Your payment records and salary statements{% endif %}</span>
+    </div>
+    {% if is_admin %}
+    <a href="{% url 'payslip_generate' %}" class="btn btn-primary"><i class="bi bi-file-earmark-plus"></i> Generate Monthly Payslips</a>
+    {% endif %}
+</div>
+
+<!-- Filter Bar -->
+<div class="card stat-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="{% if is_admin %}col-md-3{% else %}col-md-6{% endif %}">
+            <label class="form-label small">Pay Period</label>
+            <select name="period" class="form-select">
+                <option value="">All Periods</option>
+                {% for p in distinct_periods %}
+                    <option value="{{ p }}" {% if selected_period == p %}selected{% endif %}>{{ p }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% if is_admin %}
+        <div class="col-md-3">
+            <label class="form-label small">Department</label>
+            <select name="department" class="form-select">
+                <option value="">All Departments</option>
+                {% for d in departments %}
+                    <option value="{{ d.pk }}" {% if selected_department == d.pk %}selected{% endif %}>{{ d.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small">Search Employee</label>
+            <input type="text" name="q" value="{{ search_q }}" class="form-control" placeholder="Name, Emp ID, or Payslip No.">
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-outline-primary w-100"><i class="bi bi-funnel"></i> Filter</button>
+        </div>
+        {% else %}
+        <div class="col-md-6">
+            <button type="submit" class="btn btn-outline-primary w-100"><i class="bi bi-funnel"></i> Filter</button>
+        </div>
+        {% endif %}
+    </form>
+</div>
+
+<!-- Payslips Table -->
+<div class="card stat-card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Payslip No.</th>
+                    {% if is_admin %}<th>Employee</th><th>Department</th>{% endif %}
+                    <th>Period</th>
+                    <th class="text-end">Gross</th>
+                    <th class="text-end">Deductions</th>
+                    <th class="text-end">Net Salary</th>
+                    <th>Payment Date</th>
+                    <th>Status</th>
+                    <th class="text-center">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for slip in payslips %}
+                <tr>
+                    <td>
+                        <a href="{% url 'payslip_detail' slip.pk %}" class="fw-semibold text-decoration-none">
+                            <code>{{ slip.payslip_number }}</code>
+                        </a>
+                    </td>
+                    {% if is_admin %}
+                    <td>
+                        <a href="{% url 'employee_detail' slip.employee.pk %}" class="text-decoration-none text-dark">
+                            {{ slip.employee.full_name }}
+                        </a>
+                        <div class="small text-muted">{{ slip.employee.employee_id }}</div>
+                    </td>
+                    <td>{{ slip.employee.department|default:"—" }}</td>
+                    {% endif %}
+                    <td><span class="badge bg-secondary">{{ slip.pay_period }}</span></td>
+                    <td class="text-end">&#8377;{{ slip.gross_salary|floatformat:2 }}</td>
+                    <td class="text-end text-danger">-&#8377;{{ slip.total_deductions|floatformat:2 }}</td>
+                    <td class="text-end fw-bold text-success">&#8377;{{ slip.net_salary|floatformat:2 }}</td>
+                    <td>{{ slip.payment_date|date:"M d, Y" }}</td>
+                    <td>
+                        {% if slip.payment_status == 'PAID' %}<span class="badge bg-success">Paid</span>
+                        {% elif slip.payment_status == 'PENDING' %}<span class="badge bg-warning">Pending</span>
+                        {% elif slip.payment_status == 'APPROVED' %}<span class="badge bg-info">Approved</span>
+                        {% elif slip.payment_status == 'PROCESSING' %}<span class="badge bg-primary">Processing</span>
+                        {% else %}<span class="badge bg-danger">{{ slip.payment_status }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        <div class="btn-group btn-group-sm">
+                            <a href="{% url 'payslip_detail' slip.pk %}" class="btn btn-outline-info" title="View Payslip">
+                                <i class="bi bi-eye"></i> View
+                            </a>
+                            <a href="{% url 'payslip_pdf' slip.pk %}" class="btn btn-outline-primary" title="Download PDF">
+                                <i class="bi bi-file-earmark-pdf"></i> PDF
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="{% if is_admin %}10{% else %}8{% endif %}" class="text-center py-4 text-muted">
+                        <i class="bi bi-file-earmark-x fs-2 d-block mb-2"></i>
+                        No payslips found. {% if is_admin %}<a href="{% url 'payslip_generate' %}">Generate monthly payslips now</a>{% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

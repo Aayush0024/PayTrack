@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+{% block title %}Payslip {{ payslip.payslip_number }} – PayTrack{% endblock %}
+
+{% block content %}
+<style>
+@media print {
+    .no-print, .sidebar, header, nav { display: none !important; }
+    main { width: 100% !important; margin: 0 !important; padding: 0 !important; }
+    .payslip-card { box-shadow: none !important; border: 1px solid #ccc !important; }
+}
+.payslip-card {
+    background: #fff;
+    border-radius: 0.75rem;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+    border: 1px solid #e2e8f0;
+}
+.payslip-header {
+    border-bottom: 2px solid #2563eb;
+    padding-bottom: 1rem;
+}
+.table-breakdown th {
+    font-size: 0.85rem;
+    letter-spacing: 0.5px;
+}
+</style>
+
+<!-- Top action buttons -->
+<div class="d-flex justify-content-between align-items-center mb-4 no-print">
+    <div>
+        <a href="{% url 'payslip_list' %}" class="btn btn-outline-secondary btn-sm mb-2">
+            <i class="bi bi-arrow-left"></i> Back to Payslips
+        </a>
+        <h2 class="mb-0">Salary Payslip</h2>
+        <span class="text-muted small">Period: <strong>{{ payslip.pay_period }}</strong></span>
+    </div>
+    <div class="d-flex gap-2">
+        <button onclick="window.print()" class="btn btn-outline-secondary">
+            <i class="bi bi-printer"></i> Print
+        </button>
+        <a href="{% url 'payslip_pdf' payslip.pk %}" class="btn btn-primary">
+            <i class="bi bi-download"></i> Download as PDF
+        </a>
+    </div>
+</div>
+
+<!-- Printable Payslip Document Card -->
+<div class="payslip-card p-4 p-md-5 mb-5">
+    <!-- Header -->
+    <div class="payslip-header d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-cash-coin text-primary fs-2"></i>
+                <h3 class="mb-0 fw-bold text-dark">PayTrack</h3>
+            </div>
+            <p class="text-muted small mb-0">Employee Payment & Payroll Platform</p>
+        </div>
+        <div class="text-end">
+            <span class="badge bg-primary px-3 py-2 fs-6">SALARY PAYSLIP</span>
+            <div class="small text-muted mt-1">Pay Period: <strong>{{ payslip.pay_period }}</strong></div>
+        </div>
+    </div>
+
+    <!-- Meta Details Row -->
+    <div class="row g-2 mb-4 bg-light p-3 rounded">
+        <div class="col-sm-6 col-md-3">
+            <small class="text-muted d-block">Payslip Number</small>
+            <strong class="font-monospace text-primary">{{ payslip.payslip_number }}</strong>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <small class="text-muted d-block">Payment Date</small>
+            <strong>{{ payslip.payment_date|date:"F d, Y" }}</strong>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <small class="text-muted d-block">Payment Method</small>
+            <strong>{{ payslip.get_payment_method_display }}</strong>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <small class="text-muted d-block">Status</small>
+            {% if payslip.payment_status == 'PAID' %}<span class="badge bg-success">Paid</span>
+            {% elif payslip.payment_status == 'PENDING' %}<span class="badge bg-warning">Pending</span>
+            {% else %}<span class="badge bg-info">{{ payslip.payment_status }}</span>{% endif %}
+        </div>
+    </div>
+
+    <!-- Employee & Bank Information -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="border rounded p-3 h-100">
+                <h6 class="text-primary fw-bold mb-3"><i class="bi bi-person"></i> Employee Information</h6>
+                <table class="table table-sm table-borderless mb-0">
+                    <tr><td class="text-muted w-40">Employee Name:</td><td class="fw-semibold">{{ payslip.employee.full_name }}</td></tr>
+                    <tr><td class="text-muted">Employee ID:</td><td class="font-monospace">{{ payslip.employee.employee_id }}</td></tr>
+                    <tr><td class="text-muted">Department:</td><td>{{ payslip.employee.department|default:"—" }}</td></tr>
+                    <tr><td class="text-muted">Designation:</td><td>{{ payslip.employee.designation|default:"—" }}</td></tr>
+                    <tr><td class="text-muted">Email:</td><td>{{ payslip.employee.email }}</td></tr>
+                    <tr><td class="text-muted">Date of Joining:</td><td>{{ payslip.employee.hire_date|date:"M d, Y" }}</td></tr>
+                </table>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="border rounded p-3 h-100">
+                <h6 class="text-primary fw-bold mb-3"><i class="bi bi-bank"></i> Payment & Bank Details</h6>
+                <table class="table table-sm table-borderless mb-0">
+                    <tr><td class="text-muted w-40">Bank Name:</td><td class="fw-semibold">{{ payslip.employee.bank_name|default:"Not specified" }}</td></tr>
+                    <tr><td class="text-muted">Account Number:</td><td class="font-monospace">{{ payslip.employee.bank_account_number|default:"Not specified" }}</td></tr>
+                    <tr><td class="text-muted">IFSC / Code:</td><td class="font-monospace">{{ payslip.employee.ifsc_code|default:"Not specified" }}</td></tr>
+                    <tr><td class="text-muted">Base Salary:</td><td>&#8377;{{ payslip.employee.base_salary|floatformat:2 }}</td></tr>
+                    <tr><td class="text-muted">Linked Transaction:</td><td>
+                        {% if payslip.transaction %}
+                            <a href="{% url 'transaction_detail' payslip.transaction.pk %}" class="font-monospace text-decoration-none">
+                                {{ payslip.transaction.transaction_id }}
+                            </a>
+                        {% else %}
+                            <span class="text-muted">—</span>
+                        {% endif %}
+                    </td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Salary Breakdown: Allowances vs Deductions -->
+    <div class="row g-3 mb-4">
+        <!-- Earnings -->
+        <div class="col-md-6">
+            <div class="border rounded p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                    <h6 class="text-success fw-bold mb-0"><i class="bi bi-arrow-up-circle"></i> Earnings & Allowances</h6>
+                    <small class="text-muted">Amount (&#8377;)</small>
+                </div>
+                <table class="table table-sm table-breakdown mb-0">
+                    <tbody>
+                        <tr>
+                            <td>Basic Salary</td>
+                            <td class="text-end">&#8377;{{ payslip.basic_salary|floatformat:2 }}</td>
+                        </tr>
+                        <tr>
+                            <td>House Rent Allowance (HRA)</td>
+                            <td class="text-end">&#8377;{{ payslip.hra|floatformat:2 }}</td>
+                        </tr>
+                        <tr>
+                            <td>Conveyance Allowance</td>
+                            <td class="text-end">&#8377;{{ payslip.conveyance_allowance|floatformat:2 }}</td>
+                        </tr>
+                        <tr>
+                            <td>Medical Allowance</td>
+                            <td class="text-end">&#8377;{{ payslip.medical_allowance|floatformat:2 }}</td>
+                        </tr>
+                        <tr>
+                            <td>Special Allowance</td>
+                            <td class="text-end">&#8377;{{ payslip.special_allowance|floatformat:2 }}</td>
+                        </tr>
+                    </tbody>
+                    <tfoot class="border-top">
+                        <tr class="fw-bold bg-light">
+                            <td>Total Earnings (Gross Salary)</td>
+                            <td class="text-end text-success">&#8377;{{ payslip.gross_salary|floatformat:2 }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <!-- Deductions -->
+        <div class="col-md-6">
+            <div class="border rounded p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                    <h6 class="text-danger fw-bold mb-0"><i class="bi bi-arrow-down-circle"></i> Deductions</h6>
+                    <small class="text-muted">Amount (&#8377;)</small>
+                </div>
+                <table class="table table-sm table-breakdown mb-0">
+                    <tbody>
+                        <tr>
+                            <td>Provident Fund (PF)</td>
+                            <td class="text-end">&#8377;{{ payslip.provident_fund|floatformat:2 }}</td>
+                        </tr>
+                        <tr>
+                            <td>Professional Tax (PT)</td>
+                            <td class="text-end">&#8377;{{ payslip.professional_tax|floatformat:2 }}</td>
+                        </tr>
+                        <tr>
+                            <td>Income Tax (TDS)</td>
+                            <td class="text-end">&#8377;{{ payslip.income_tax|floatformat:2 }}</td>
+                        </tr>
+                        <tr>
+                            <td>Other Deductions</td>
+                            <td class="text-end">&#8377;{{ payslip.other_deductions|floatformat:2 }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">&nbsp;</td>
+                            <td>&nbsp;</td>
+                        </tr>
+                    </tbody>
+                    <tfoot class="border-top">
+                        <tr class="fw-bold bg-light">
+                            <td>Total Deductions</td>
+                            <td class="text-end text-danger">&#8377;{{ payslip.total_deductions|floatformat:2 }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Net Salary Highlight -->
+    <div class="card bg-success text-white p-3 mb-4 rounded-3 shadow-sm border-0">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <span class="text-uppercase small fw-bold letter-spacing">Net Salary Payable</span>
+                <h2 class="mb-0 fw-bold">&#8377;{{ payslip.net_salary|floatformat:2 }}</h2>
+            </div>
+            <div class="text-end">
+                <i class="bi bi-check2-circle fs-1"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer Notes and Signatures -->
+    <div class="row pt-4 mt-4 border-top text-muted small">
+        <div class="col-md-8">
+            <p class="mb-1"><strong>Note:</strong> This is a computer-generated document and does not require a signature.</p>
+            <p class="mb-0">For queries regarding this payslip, please reach out to the PayTrack Finance / HR department.</p>
+        </div>
+        <div class="col-md-4 text-md-end mt-3 mt-md-0">
+            <p class="mb-4"><strong>Authorized Signatory</strong></p>
+            <div style="border-top: 1px dashed #94a3b8; width: 160px; margin-left: auto;"></div>
+            <span class="d-block mt-1">PayTrack Payroll Team</span>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -22,16 +22,31 @@
     <nav class="sidebar col-md-3 col-lg-2 d-md-block p-0">
         <div class="brand"><i class="bi bi-cash-coin"></i> PayTrack</div>
         <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"><i class="bi bi-speedometer2"></i> Dashboard</a>
-        <a href="{% url 'employee_list' %}" class="{% if 'employee' in request.resolver_match.url_name %}active{% endif %}"><i class="bi bi-people"></i> Employees</a>
-        <a href="{% url 'department_list' %}" class="{% if 'department' in request.resolver_match.url_name %}active{% endif %}"><i class="bi bi-building"></i> Departments</a>
-        <a href="{% url 'transaction_list' %}" class="{% if 'transaction' in request.resolver_match.url_name %}active{% endif %}"><i class="bi bi-receipt"></i> Transactions</a>
-        <a href="{% url 'transaction_create' %}"><i class="bi bi-plus-circle"></i> New Transaction</a>
-        <hr class="text-secondary">
-        <a href="{% url 'employee_create' %}"><i class="bi bi-person-plus"></i> Add Employee</a>
-        <a href="{% url 'department_create' %}"><i class="bi bi-building-add"></i> Add Department</a>
-        <hr class="text-secondary">
-        <a href="/admin/" target="_blank"><i class="bi bi-gear"></i> Admin Panel</a>
-        <a href="{% url 'logout' %}"><i class="bi bi-box-arrow-right"></i> Logout</a>
+
+        {% if user.is_staff %}
+            <a href="{% url 'employee_list' %}" class="{% if 'employee' in request.resolver_match.url_name %}active{% endif %}"><i class="bi bi-people"></i> Employees</a>
+            <a href="{% url 'department_list' %}" class="{% if 'department' in request.resolver_match.url_name %}active{% endif %}"><i class="bi bi-building"></i> Departments</a>
+            <a href="{% url 'transaction_list' %}" class="{% if 'transaction' in request.resolver_match.url_name %}active{% endif %}"><i class="bi bi-receipt"></i> Transactions</a>
+            <a href="{% url 'payslip_list' %}" class="{% if 'payslip' in request.resolver_match.url_name %}active{% endif %}"><i class="bi bi-file-earmark-text"></i> Payslips</a>
+            <a href="{% url 'monthly_report' %}" class="{% if 'report' in request.resolver_match.url_name %}active{% endif %}"><i class="bi bi-bar-chart-line"></i> Reports & Analytics</a>
+            <hr class="text-secondary">
+            <a href="{% url 'payslip_generate' %}"><i class="bi bi-file-earmark-plus"></i> Generate Payslips</a>
+            <a href="{% url 'transaction_create' %}"><i class="bi bi-plus-circle"></i> New Transaction</a>
+            <a href="{% url 'employee_create' %}"><i class="bi bi-person-plus"></i> Add Employee</a>
+            <a href="{% url 'department_create' %}"><i class="bi bi-building-add"></i> Add Department</a>
+            <hr class="text-secondary">
+            <a href="/admin/" target="_blank"><i class="bi bi-gear"></i> Admin Panel</a>
+        {% else %}
+            <a href="{% url 'transaction_list' %}" class="{% if 'transaction' in request.resolver_match.url_name %}active{% endif %}"><i class="bi bi-receipt"></i> My Transactions</a>
+            <a href="{% url 'payslip_list' %}" class="{% if 'payslip' in request.resolver_match.url_name %}active{% endif %}"><i class="bi bi-file-earmark-text"></i> My Payslips</a>
+        {% endif %}
+
+        <form method="post" action="{% url 'logout' %}" class="d-inline w-100">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-link w-100 text-start text-decoration-none p-0 m-0" style="color:#cbd5e1; padding:.6rem 1rem !important; border-radius:.375rem; margin:.1rem .5rem !important;">
+                <i class="bi bi-box-arrow-right"></i> Logout
+            </button>
+        </form>
     </nav>
 
     <!-- Main content -->

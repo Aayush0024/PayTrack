@@ -25,13 +25,25 @@ urlpatterns = [
     path('employees/new/', views.employee_create, name='employee_create'),
     path('employees/<int:pk>/edit/', views.employee_update, name='employee_update'),
     path('employees/<int:pk>/delete/', views.employee_delete, name='employee_delete'),
+    path('employees/<int:pk>/toggle-status/', views.employee_toggle_status, name='employee_toggle_status'),
 
     # Transactions
     path('transactions/', views.transaction_list, name='transaction_list'),
+    path('transactions/export/<str:file_format>/', views.transaction_export, name='transaction_export'),
     path('transactions/<int:pk>/', views.transaction_detail, name='transaction_detail'),
     path('transactions/new/', views.transaction_create, name='transaction_create'),
     path('transactions/<int:pk>/edit/', views.transaction_update, name='transaction_update'),
     path('transactions/<int:pk>/delete/', views.transaction_delete, name='transaction_delete'),
+
+    # Payslips
+    path('payslips/', views.payslip_list, name='payslip_list'),
+    path('payslips/generate/', views.payslip_generate, name='payslip_generate'),
+    path('payslips/<int:pk>/', views.payslip_detail, name='payslip_detail'),
+    path('payslips/<int:pk>/pdf/', views.payslip_pdf, name='payslip_pdf'),
+
+    # Reports and Analytics
+    path('reports/', views.monthly_report, name='monthly_report'),
+    path('reports/export/<str:file_format>/', views.monthly_report_export, name='monthly_report_export'),
 
     # API
     path('api/chart-data/', views.api_chart_data, name='api_chart_data'),

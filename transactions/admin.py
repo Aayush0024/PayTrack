@@ -3,7 +3,7 @@ Admin configuration for the transactions app.
 """
 
 from django.contrib import admin
-from .models import Department, Employee, PayrollTransaction, TransactionAudit
+from .models import Department, Employee, PayrollTransaction, TransactionAudit, Payslip
 
 
 @admin.register(Department)
@@ -34,3 +34,12 @@ class TransactionAuditAdmin(admin.ModelAdmin):
     list_display = ('transaction', 'previous_status', 'new_status', 'changed_by', 'created_at')
     list_filter = ('new_status',)
     raw_id_fields = ('transaction', 'changed_by')
+
+
+@admin.register(Payslip)
+class PayslipAdmin(admin.ModelAdmin):
+    list_display = ('payslip_number', 'employee', 'pay_period', 'gross_salary', 'total_deductions', 'net_salary', 'payment_date', 'payment_status')
+    list_filter = ('pay_period', 'payment_status')
+    search_fields = ('payslip_number', 'employee__first_name', 'employee__last_name', 'employee__employee_id')
+    raw_id_fields = ('employee', 'transaction')
+    date_hierarchy = 'payment_date'

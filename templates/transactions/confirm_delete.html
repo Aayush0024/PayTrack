@@ -11,6 +11,11 @@
             <p class="text-muted small">Transaction: {{ object.transaction_id }} for {{ object.employee.full_name }}</p>
         {% elif type == 'employee' %}
             <p class="text-muted small">Employee: {{ object.employee_id }} – {{ object.full_name }}</p>
+            <div class="alert alert-warning text-start small mt-3">
+                <i class="bi bi-exclamation-circle-fill"></i> <strong>Important Warning:</strong> Permanently deleting an employee will cascade-delete all of their historical payment transactions and transaction audits.
+                <br><br>
+                If you only wish to record that this employee has left the company, please <strong>Deactivate</strong> them instead from the employee details page to keep all historical payroll records intact.
+            </div>
         {% elif type == 'department' %}
             <p class="text-muted small">Department: {{ object.name }} ({{ object.code }})</p>
         {% endif %}

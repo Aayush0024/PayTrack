@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Generate Payslips – PayTrack{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <a href="{% url 'payslip_list' %}" class="btn btn-outline-secondary btn-sm mb-2">
+                    <i class="bi bi-arrow-left"></i> Back to Payslips
+                </a>
+                <h2 class="mb-0">Generate Monthly Salary Slips</h2>
+                <span class="text-muted small">Automatically calculate itemized allowances, deductions, and net pay</span>
+            </div>
+        </div>
+
+        <div class="card stat-card p-4 mb-4">
+            <form method="post">
+                {% csrf_token %}
+
+                {% if form.errors %}
+                <div class="alert alert-danger">
+                    {% for field in form %}
+                        {% for error in field.errors %}
+                            <div>{{ field.label }}: {{ error }}</div>
+                        {% endfor %}
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">{{ form.pay_period.label }}</label>
+                        {{ form.pay_period }}
+                        <div class="form-text small">{{ form.pay_period.help_text }}</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">{{ form.payment_date.label }}</label>
+                        {{ form.payment_date }}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">{{ form.employee.label }}</label>
+                        {{ form.employee }}
+                        <div class="form-text small">{{ form.employee.help_text }}</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">{{ form.payment_method.label }}</label>
+                        {{ form.payment_method }}
+                    </div>
+
+                    <div class="col-12 mt-3">
+                        <div class="form-check p-3 bg-light rounded border">
+                            {{ form.create_transaction }}
+                            <label class="form-check-label ms-2 fw-semibold" for="{{ form.create_transaction.id_for_label }}">
+                                {{ form.create_transaction.label }}
+                            </label>
+                            <div class="small text-muted ms-4">
+                                Automatically registers a corresponding "PAID" salary transaction in the Transactions ledger.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg w-100">
+                            <i class="bi bi-gear-wide-connected"></i> Run & Generate Payslips
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Formula and breakdown information card -->
+        <div class="card stat-card p-4">
+            <h5 class="fw-bold mb-3"><i class="bi bi-info-circle text-primary"></i> Automated Salary Breakdown Rules</h5>
+            <div class="row g-3 small text-muted">
+                <div class="col-md-6">
+                    <h6 class="text-success fw-bold">Earnings & Allowances</h6>
+                    <ul class="list-unstyled">
+                        <li><strong>Basic Salary:</strong> 50% of Base Salary</li>
+                        <li><strong>HRA:</strong> 40% of Basic Salary</li>
+                        <li><strong>Conveyance:</strong> ₹1,600 / month</li>
+                        <li><strong>Medical Allowance:</strong> ₹1,250 / month</li>
+                        <li><strong>Special Allowance:</strong> Remaining portion of Base Salary</li>
+                        <li class="border-top pt-1 mt-1 text-dark"><strong>Gross Salary = Sum of above</strong></li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <h6 class="text-danger fw-bold">Deductions</h6>
+                    <ul class="list-unstyled">
+                        <li><strong>Provident Fund (PF):</strong> 12% of Basic Salary</li>
+                        <li><strong>Professional Tax:</strong> ₹200 (if Base Salary &gt; ₹15,000)</li>
+                        <li><strong>Income Tax (TDS):</strong> 5% of Base Salary (if &gt; ₹50,000)</li>
+                        <li><strong>Other:</strong> Custom deductions</li>
+                        <li class="border-top pt-1 mt-1 text-dark"><strong>Net Salary = Gross Salary &minus; Total Deductions</strong></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

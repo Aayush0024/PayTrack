@@ -2,140 +2,368 @@
 {% block title %}Dashboard – PayTrack{% endblock %}
 
 {% block content %}
-<h2 class="mb-4">Dashboard</h2>
+<h2 class="mb-4">
+    {% if is_admin %}
+        Admin Dashboard
+    {% else %}
+        My Dashboard
+    {% endif %}
+</h2>
 
-<!-- Stat cards -->
-<div class="row g-3 mb-4">
-    <div class="col-md-3">
-        <div class="card stat-card p-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <p class="text-muted mb-0">Total Employees</p>
-                    <h3>{{ total_employees }}</h3>
-                    <p class="text-success small mb-0">{{ active_employees }} active</p>
+{% if no_profile %}
+    {# User has no linked employee record #}
+    <div class="card stat-card p-5 text-center">
+        <i class="bi bi-info-circle text-muted" style="font-size: 3rem;"></i>
+        <h4 class="mt-3">No Employee Profile Linked</h4>
+        <p class="text-muted">Your account is not linked to an employee record yet. Please contact your administrator.</p>
+    </div>
+{% elif is_admin %}
+    {# ==================== ADMIN DASHBOARD ==================== #}
+    <!-- Stat cards -->
+    <div class="row g-3 mb-4">
+        <!-- 1. Total Employees -->
+        <div class="col-sm-6 col-xl-2">
+            <div class="card stat-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-0 small text-uppercase">Employees</p>
+                        <h4 class="mb-0 fw-bold">{{ total_employees }}</h4>
+                        <span class="text-success small"><i class="bi bi-check-circle"></i> {{ active_employees }} active</span>
+                    </div>
+                    <i class="bi bi-people text-primary fs-3"></i>
                 </div>
-                <i class="bi bi-people text-primary icon"></i>
             </div>
         </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card stat-card p-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <p class="text-muted mb-0">Departments</p>
-                    <h3>{{ total_departments }}</h3>
-                </div>
-                <i class="bi bi-building text-info icon"></i>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card stat-card p-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <p class="text-muted mb-0">Total Transactions</p>
-                    <h3>{{ total_transactions }}</h3>
-                    <p class="text-warning small mb-0">{{ pending_txns }} pending</p>
-                </div>
-                <i class="bi bi-receipt text-warning icon"></i>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="card stat-card p-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <p class="text-muted mb-0">Total Paid</p>
-                    <h3>&#8377;{{ total_paid_amount|floatformat:2 }}</h3>
-                    <p class="text-success small mb-0">{{ paid_txns }} completed</p>
-                </div>
-                <i class="bi bi-cash-coin text-success icon"></i>
-            </div>
-        </div>
-    </div>
-</div>
 
-<!-- Charts -->
-<div class="row g-3 mb-4">
-    <div class="col-md-8">
-        <div class="card stat-card p-3">
-            <h5>Monthly Payout Trend</h5>
-            <canvas id="monthlyChart" height="100"></canvas>
+        <!-- 2. Current Month Payroll -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="card stat-card p-3 h-100 border-start border-primary border-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-0 small text-uppercase">This Month's Payroll</p>
+                        <h4 class="mb-0 fw-bold text-primary">&#8377;{{ current_month_payroll|floatformat:2 }}</h4>
+                        <span class="text-muted small">{{ current_month_name }}</span>
+                    </div>
+                    <i class="bi bi-calendar2-check text-primary fs-3"></i>
+                </div>
+            </div>
         </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card stat-card p-3">
-            <h5>Transactions by Status</h5>
-            <canvas id="statusChart" height="180"></canvas>
-        </div>
-    </div>
-</div>
 
-<div class="row g-3 mb-4">
-    <div class="col-md-6">
-        <div class="card stat-card p-3">
-            <h5>Amount by Transaction Type</h5>
-            <canvas id="typeChart" height="140"></canvas>
+        <!-- 3. Total Paid All Time -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="card stat-card p-3 h-100 border-start border-success border-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-0 small text-uppercase">Total Paid (All-Time)</p>
+                        <h4 class="mb-0 fw-bold text-success">&#8377;{{ total_paid_amount|floatformat:2 }}</h4>
+                        <span class="text-success small"><i class="bi bi-check-all"></i> {{ paid_txns }} completed</span>
+                    </div>
+                    <i class="bi bi-cash-coin text-success fs-3"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Pending Transactions -->
+        <div class="col-sm-6 col-xl-2">
+            <div class="card stat-card p-3 h-100 border-start border-warning border-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-0 small text-uppercase">Pending</p>
+                        <h4 class="mb-0 fw-bold text-warning">{{ pending_txns }}</h4>
+                        <a href="{% url 'transaction_list' %}?status=PENDING" class="small text-decoration-none text-warning">Review &rarr;</a>
+                    </div>
+                    <i class="bi bi-clock-history text-warning fs-3"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Failed Transactions -->
+        <div class="col-sm-6 col-xl-2">
+            <div class="card stat-card p-3 h-100 border-start border-danger border-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-0 small text-uppercase">Failed</p>
+                        <h4 class="mb-0 fw-bold text-danger">{{ failed_txns }}</h4>
+                        <a href="{% url 'transaction_list' %}?status=REJECTED" class="small text-decoration-none text-danger">View failed &rarr;</a>
+                    </div>
+                    <i class="bi bi-x-circle text-danger fs-3"></i>
+                </div>
+            </div>
         </div>
     </div>
-    <div class="col-md-6">
-        <div class="card stat-card p-3">
-            <h5>Amount by Department</h5>
-            <table class="table table-sm mb-0">
-                <thead><tr><th>Department</th><th class="text-end">Count</th><th class="text-end">Total</th></tr></thead>
-                <tbody>
-                {% for d in by_dept %}
+
+    <!-- Charts -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-8">
+            <div class="card stat-card p-3 h-100 d-flex flex-column">
+                <h5 class="mb-3">Monthly Payout Trend</h5>
+                <div class="flex-grow-1" style="position: relative; height: 260px;">
+                    <canvas id="monthlyChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stat-card p-3 h-100 d-flex flex-column">
+                <h5 class="mb-3">Transactions by Status</h5>
+                <div class="flex-grow-1" style="position: relative; height: 260px;">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="card stat-card p-3 h-100 d-flex flex-column">
+                <h5 class="mb-3">Amount by Transaction Type</h5>
+                <div class="flex-grow-1" style="position: relative; height: 240px;">
+                    <canvas id="typeChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card stat-card p-3 h-100">
+                <h5 class="mb-3">Amount by Department</h5>
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Department</th><th class="text-end">Count</th><th class="text-end">Total</th></tr></thead>
+                    <tbody>
+                    {% for d in by_dept %}
+                        <tr>
+                            <td>{{ d.employee__department__name|default:"Unassigned" }}</td>
+                            <td class="text-end">{{ d.count }}</td>
+                            <td class="text-end">&#8377;{{ d.total|floatformat:2 }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="3" class="text-center text-muted">No data</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent transactions -->
+    <div class="card stat-card p-3">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Recent Transactions</h5>
+            <a href="{% url 'transaction_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
                     <tr>
-                        <td>{{ d.employee__department__name|default:"Unassigned" }}</td>
-                        <td class="text-end">{{ d.count }}</td>
-                        <td class="text-end">&#8377;{{ d.total|floatformat:2 }}</td>
+                        <th>Txn ID</th><th>Employee</th><th>Type</th><th>Amount</th><th>Status</th><th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for t in recent_txns %}
+                    <tr>
+                        <td><a href="{% url 'transaction_detail' t.pk %}" class="text-decoration-none">{{ t.transaction_id }}</a></td>
+                        <td>{{ t.employee.full_name }}</td>
+                        <td>{{ t.get_transaction_type_display }}</td>
+                        <td>&#8377;{{ t.amount|floatformat:2 }}</td>
+                        <td>
+                            {% if t.status == 'PAID' %}<span class="badge bg-success">Paid</span>
+                            {% elif t.status == 'PENDING' %}<span class="badge bg-warning">Pending</span>
+                            {% elif t.status == 'APPROVED' %}<span class="badge bg-info">Approved</span>
+                            {% elif t.status == 'PROCESSING' %}<span class="badge bg-primary">Processing</span>
+                            {% elif t.status == 'REJECTED' %}<span class="badge bg-danger">Rejected</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ t.transaction_date|date:"M d, Y" }}</td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="3" class="text-center text-muted">No data</td></tr>
+                    <tr><td colspan="6" class="text-center text-muted">No transactions yet</td></tr>
                 {% endfor %}
                 </tbody>
             </table>
         </div>
     </div>
-</div>
 
-<!-- Recent transactions -->
-<div class="card stat-card p-3">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="mb-0">Recent Transactions</h5>
-        <a href="{% url 'transaction_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+{% else %}
+    {# ==================== NORMAL USER DASHBOARD ==================== #}
+
+    <!-- Personal info banner -->
+    {% if employee %}
+    <div class="card stat-card p-3 mb-4">
+        <div class="d-flex align-items-center">
+            <i class="bi bi-person-circle text-primary" style="font-size: 3rem;"></i>
+            <div class="ms-3">
+                <h4 class="mb-0">{{ employee.full_name }}</h4>
+                <p class="text-muted mb-0">{{ employee.designation|default:"Employee" }} &middot; {{ employee.department|default:"No Department" }} &middot; {{ employee.employee_id }}</p>
+            </div>
+        </div>
     </div>
-    <div class="table-responsive">
-        <table class="table table-hover mb-0">
-            <thead>
-                <tr>
-                    <th>Txn ID</th><th>Employee</th><th>Type</th><th>Amount</th><th>Status</th><th>Date</th>
-                </tr>
-            </thead>
-            <tbody>
-            {% for t in recent_txns %}
-                <tr>
-                    <td><a href="{% url 'transaction_detail' t.pk %}" class="text-decoration-none">{{ t.transaction_id }}</a></td>
-                    <td>{{ t.employee.full_name }}</td>
-                    <td>{{ t.get_transaction_type_display }}</td>
-                    <td>&#8377;{{ t.amount|floatformat:2 }}</td>
-                    <td>
-                        {% if t.status == 'PAID' %}<span class="badge bg-success">Paid</span>
-                        {% elif t.status == 'PENDING' %}<span class="badge bg-warning">Pending</span>
-                        {% elif t.status == 'APPROVED' %}<span class="badge bg-info">Approved</span>
-                        {% elif t.status == 'PROCESSING' %}<span class="badge bg-primary">Processing</span>
-                        {% elif t.status == 'REJECTED' %}<span class="badge bg-danger">Rejected</span>
-                        {% endif %}
-                    </td>
-                    <td>{{ t.transaction_date|date:"M d, Y" }}</td>
-                </tr>
-            {% empty %}
-                <tr><td colspan="6" class="text-center text-muted">No transactions yet</td></tr>
-            {% endfor %}
-            </tbody>
-        </table>
+    {% endif %}
+
+    <!-- Stat cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card stat-card p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-0">Total Received</p>
+                        <h3>&#8377;{{ total_received|floatformat:2 }}</h3>
+                    </div>
+                    <i class="bi bi-cash-coin text-success icon"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-0">Total Transactions</p>
+                        <h3>{{ total_txns }}</h3>
+                    </div>
+                    <i class="bi bi-receipt text-primary icon"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-0">Pending</p>
+                        <h3>{{ pending_count }}</h3>
+                    </div>
+                    <i class="bi bi-clock text-warning icon"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-0">Completed</p>
+                        <h3>{{ paid_count }}</h3>
+                    </div>
+                    <i class="bi bi-check-circle text-success icon"></i>
+                </div>
+            </div>
+        </div>
     </div>
-</div>
+
+    <!-- Charts -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-8">
+            <div class="card stat-card p-3 h-100 d-flex flex-column">
+                <h5 class="mb-3">My Payment History</h5>
+                <div class="flex-grow-1" style="position: relative; height: 260px;">
+                    <canvas id="monthlyChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stat-card p-3 h-100 d-flex flex-column">
+                <h5 class="mb-3">My Transactions by Status</h5>
+                <div class="flex-grow-1" style="position: relative; height: 260px;">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="card stat-card p-3 h-100 d-flex flex-column">
+                <h5 class="mb-3">My Earnings by Type</h5>
+                <div class="flex-grow-1" style="position: relative; height: 240px;">
+                    <canvas id="typeChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card stat-card p-3 h-100">
+                <h5 class="mb-3">My Profile</h5>
+                <table class="table table-borderless mb-0">
+                    <tr><td class="text-muted">Base Salary</td><td>&#8377;{{ employee.base_salary|floatformat:2 }}</td></tr>
+                    <tr><td class="text-muted">Email</td><td>{{ employee.email }}</td></tr>
+                    <tr><td class="text-muted">Department</td><td>{{ employee.department|default:"—" }}</td></tr>
+                    <tr><td class="text-muted">Status</td>
+                        <td>
+                            {% if employee.employment_status == 'ACTIVE' %}<span class="badge bg-success">Active</span>
+                            {% elif employee.employment_status == 'ON_LEAVE' %}<span class="badge bg-warning">On Leave</span>
+                            {% elif employee.employment_status == 'TERMINATED' %}<span class="badge bg-danger">Terminated</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent transactions -->
+    <div class="card stat-card p-3 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">My Recent Transactions</h5>
+            <a href="{% url 'transaction_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Txn ID</th><th>Type</th><th>Amount</th><th>Status</th><th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for t in txns %}
+                    <tr>
+                        <td><a href="{% url 'transaction_detail' t.pk %}" class="text-decoration-none">{{ t.transaction_id }}</a></td>
+                        <td>{{ t.get_transaction_type_display }}</td>
+                        <td>&#8377;{{ t.amount|floatformat:2 }}</td>
+                        <td>
+                            {% if t.status == 'PAID' %}<span class="badge bg-success">Paid</span>
+                            {% elif t.status == 'PENDING' %}<span class="badge bg-warning">Pending</span>
+                            {% elif t.status == 'APPROVED' %}<span class="badge bg-info">Approved</span>
+                            {% elif t.status == 'PROCESSING' %}<span class="badge bg-primary">Processing</span>
+                            {% elif t.status == 'REJECTED' %}<span class="badge bg-danger">Rejected</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ t.transaction_date|date:"M d, Y" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="text-center text-muted">No transactions yet</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- My Payslips Quick Access -->
+    <div class="card stat-card p-3">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0"><i class="bi bi-file-earmark-text text-primary"></i> My Salary Payslips</h5>
+            <a href="{% url 'payslip_list' %}" class="btn btn-sm btn-outline-primary">View All Payslips</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Payslip No.</th><th>Period</th><th class="text-end">Gross</th><th class="text-end">Deductions</th><th class="text-end">Net Pay</th><th>Payment Date</th><th class="text-center">Download</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for slip in employee.payslips.all|slice:":5" %}
+                    <tr>
+                        <td><a href="{% url 'payslip_detail' slip.pk %}" class="text-decoration-none font-monospace">{{ slip.payslip_number }}</a></td>
+                        <td><span class="badge bg-secondary">{{ slip.pay_period }}</span></td>
+                        <td class="text-end">&#8377;{{ slip.gross_salary|floatformat:2 }}</td>
+                        <td class="text-end text-danger">-&#8377;{{ slip.total_deductions|floatformat:2 }}</td>
+                        <td class="text-end fw-bold text-success">&#8377;{{ slip.net_salary|floatformat:2 }}</td>
+                        <td>{{ slip.payment_date|date:"M d, Y" }}</td>
+                        <td class="text-center">
+                            <a href="{% url 'payslip_pdf' slip.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-file-earmark-pdf"></i> PDF</a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7" class="text-center text-muted py-2">No payslips available yet</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}
@@ -159,7 +387,7 @@ fetch("{% url 'api_chart_data' %}")
                         tension: .3,
                     }]
                 },
-                options: { responsive: true, plugins: { legend: { display: false } } }
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
             });
         }
 
@@ -174,7 +402,7 @@ fetch("{% url 'api_chart_data' %}")
                     backgroundColor: data.by_status.map(d => statusColors[d.status] || '#94a3b8'),
                 }]
             },
-            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
         });
 
         // Type chart
@@ -189,7 +417,7 @@ fetch("{% url 'api_chart_data' %}")
                     backgroundColor: typeColors,
                 }]
             },
-            options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
         });
     });
 </script>

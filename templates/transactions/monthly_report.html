@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block title %}Monthly Reports – PayTrack{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+    <div>
+        <h2 class="mb-0">Monthly Payroll &amp; Payment Reports</h2>
+        <span class="text-muted small">Financial overview, department cost allocation, and payroll registers</span>
+    </div>
+
+    <!-- Export Action Buttons -->
+    <div class="d-flex gap-2">
+        <div class="btn-group">
+            <button type="button" class="btn btn-outline-success dropdown-toggle shadow-sm" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-download"></i> Export Report
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow">
+                <li><h6 class="dropdown-header">Export Period: {{ selected_period }}</h6></li>
+                <li>
+                    <a class="dropdown-item" href="{% url 'monthly_report_export' 'pdf' %}?period={{ selected_period }}">
+                        <i class="bi bi-file-earmark-pdf text-danger me-2"></i> Company Summary PDF (.pdf)
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item" href="{% url 'monthly_report_export' 'excel' %}?period={{ selected_period }}">
+                        <i class="bi bi-file-earmark-excel text-success me-2"></i> Full Payroll Register (.xlsx)
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item" href="{% url 'monthly_report_export' 'csv' %}?period={{ selected_period }}">
+                        <i class="bi bi-file-earmark-spreadsheet text-primary me-2"></i> Payroll Data (.csv)
+                    </a>
+                </li>
+            </ul>
+        </div>
+        <a href="{% url 'payslip_generate' %}" class="btn btn-primary shadow-sm">
+            <i class="bi bi-plus-circle"></i> Generate Payroll
+        </a>
+    </div>
+</div>
+
+<!-- Month Selector Bar -->
+<div class="card stat-card p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-5 col-lg-4">
+            <label class="form-label small fw-semibold text-muted">Select Pay Period</label>
+            <div class="input-group">
+                <span class="input-group-text bg-light"><i class="bi bi-calendar3"></i></span>
+                <select name="period" class="form-select" onchange="this.form.submit()">
+                    {% for p in distinct_periods %}
+                        <option value="{{ p }}" {% if selected_period == p %}selected{% endif %}>
+                            {{ p }}
+                        </option>
+                    {% empty %}
+                        <option value="{{ selected_period }}">{{ selected_period }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-outline-primary">Load</button>
+            </div>
+        </div>
+        <div class="col-md-7 col-lg-8 text-md-end text-muted small">
+            <span>Viewing executive company summary for <strong>{{ selected_period }}</strong></span>
+        </div>
+    </form>
+</div>
+
+<!-- Executive Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl">
+        <div class="card stat-card p-3 h-100">
+            <p class="text-muted mb-0 small text-uppercase">Headcount Paid</p>
+            <h3 class="mb-0 fw-bold">{{ summary.total_headcount }}</h3>
+            <span class="text-muted small">Active on payroll</span>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl">
+        <div class="card stat-card p-3 h-100 border-start border-primary border-4">
+            <p class="text-muted mb-0 small text-uppercase">Total Gross Payroll</p>
+            <h4 class="mb-0 fw-bold text-primary">&#8377;{{ summary.total_gross|floatformat:2 }}</h4>
+            <span class="text-muted small">Basic + Allowances</span>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl">
+        <div class="card stat-card p-3 h-100 border-start border-info border-4">
+            <p class="text-muted mb-0 small text-uppercase">Total Allowances</p>
+            <h4 class="mb-0 fw-bold text-info">&#8377;{{ summary.total_allowances|floatformat:2 }}</h4>
+            <span class="text-muted small">HRA, Med, Transport</span>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl">
+        <div class="card stat-card p-3 h-100 border-start border-danger border-4">
+            <p class="text-muted mb-0 small text-uppercase">Total Deductions</p>
+            <h4 class="mb-0 fw-bold text-danger">&#8377;{{ summary.total_deductions|floatformat:2 }}</h4>
+            <span class="text-danger small">PF: &#8377;{{ summary.total_pf|floatformat:0 }} | Tax: &#8377;{{ summary.total_tds|floatformat:0 }}</span>
+        </div>
+    </div>
+    <div class="col-sm-12 col-xl">
+        <div class="card stat-card p-3 h-100 border-start border-success border-4 bg-light">
+            <p class="text-muted mb-0 small text-uppercase">Net Disbursed</p>
+            <h4 class="mb-0 fw-bold text-success">&#8377;{{ summary.total_net|floatformat:2 }}</h4>
+            <span class="text-success small fw-semibold">Net Bank Transfer</span>
+        </div>
+    </div>
+</div>
+
+<!-- Department Cost Allocation Table -->
+<div class="card stat-card p-3 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0 fw-bold"><i class="bi bi-building text-primary"></i> Department-Wise Salary Expenses</h5>
+        <span class="badge bg-secondary">{{ dept_data|length }} Departments</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Department</th>
+                    <th class="text-center">Headcount</th>
+                    <th class="text-end">Gross Salary</th>
+                    <th class="text-end">Deductions</th>
+                    <th class="text-end">Net Expense</th>
+                    <th class="text-end">% of Total</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for d in dept_data %}
+                <tr>
+                    <td class="fw-semibold">{{ d.name }}</td>
+                    <td class="text-center"><span class="badge bg-light text-dark border">{{ d.count }}</span></td>
+                    <td class="text-end">&#8377;{{ d.gross|floatformat:2 }}</td>
+                    <td class="text-end text-danger">-&#8377;{{ d.deductions|floatformat:2 }}</td>
+                    <td class="text-end fw-bold text-success">&#8377;{{ d.net|floatformat:2 }}</td>
+                    <td class="text-end text-muted">
+                        {% if summary.total_net > 0 %}
+                            {% widthratio d.net summary.total_net 100 %}%
+                        {% else %}
+                            0%
+                        {% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center py-3 text-muted">No department records for this period</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Employee Payroll Register Table -->
+<div class="card stat-card p-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h5 class="mb-0 fw-bold"><i class="bi bi-table text-primary"></i> Employee Payroll Register</h5>
+            <span class="text-muted small">Detailed line-item payroll and bank account details</span>
+        </div>
+        <div class="btn-group btn-group-sm">
+            <a href="{% url 'monthly_report_export' 'excel' %}?period={{ selected_period }}" class="btn btn-outline-success">
+                <i class="bi bi-file-earmark-excel"></i> Excel
+            </a>
+            <a href="{% url 'monthly_report_export' 'csv' %}?period={{ selected_period }}" class="btn btn-outline-primary">
+                <i class="bi bi-file-earmark-spreadsheet"></i> CSV
+            </a>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0 align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Emp ID</th>
+                    <th>Employee Name</th>
+                    <th>Department</th>
+                    <th class="text-end">Basic</th>
+                    <th class="text-end">Gross</th>
+                    <th class="text-end">Deductions</th>
+                    <th class="text-end">Net Pay</th>
+                    <th>Bank &amp; Account</th>
+                    <th>Status</th>
+                    <th class="text-center">Slip</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for r in employee_rows %}
+                <tr>
+                    <td><code>{{ r.employee_id }}</code></td>
+                    <td class="fw-semibold">{{ r.full_name }}</td>
+                    <td>{{ r.department }}</td>
+                    <td class="text-end">&#8377;{{ r.basic|floatformat:2 }}</td>
+                    <td class="text-end">&#8377;{{ r.gross|floatformat:2 }}</td>
+                    <td class="text-end text-danger">-&#8377;{{ r.deductions|floatformat:2 }}</td>
+                    <td class="text-end fw-bold text-success">&#8377;{{ r.net|floatformat:2 }}</td>
+                    <td>
+                        <small class="d-block">{{ r.bank_name }}</small>
+                        <code class="small">{{ r.bank_account }}</code>
+                    </td>
+                    <td><span class="badge bg-success">{{ r.status }}</span></td>
+                    <td class="text-center">
+                        <a href="{% url 'payslip_detail' r.pk %}" class="btn btn-sm btn-outline-info py-0 px-1" title="View Payslip">
+                            <i class="bi bi-eye"></i>
+                        </a>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="10" class="text-center py-4 text-muted">
+                        <i class="bi bi-folder-x fs-2 d-block mb-2"></i>
+                        No payroll records found for <strong>{{ selected_period }}</strong>.
+                        <div class="mt-2">
+                            <a href="{% url 'payslip_generate' %}" class="btn btn-sm btn-primary">
+                                <i class="bi bi-plus-lg"></i> Generate Payslips for {{ selected_period }}
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

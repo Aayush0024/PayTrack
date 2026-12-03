@@ -12,14 +12,14 @@
         <table class="table table-hover mb-0">
             <thead>
                 <tr>
-                    <th>Emp ID</th><th>Name</th><th>Department</th><th>Designation</th><th>Base Salary</th><th>Status</th><th>Actions</th>
+                    <th>Emp ID</th><th>Name</th><th>Department</th><th>Designation</th><th>Base Salary</th><th>Status</th><th>Bank Info</th><th>Actions</th>
                 </tr>
             </thead>
             <tbody>
             {% for e in employees %}
                 <tr>
-                    <td>{{ e.employee_id }}</td>
-                    <td><a href="{% url 'employee_detail' e.pk %}" class="text-decoration-none">{{ e.full_name }}</a></td>
+                    <td><span class="badge bg-secondary">{{ e.employee_id }}</span></td>
+                    <td><a href="{% url 'employee_detail' e.pk %}" class="text-decoration-none fw-semibold">{{ e.full_name }}</a></td>
                     <td>{{ e.department|default:"—" }}</td>
                     <td>{{ e.designation|default:"—" }}</td>
                     <td>&#8377;{{ e.base_salary|floatformat:2 }}</td>
@@ -30,9 +30,29 @@
                         {% endif %}
                     </td>
                     <td>
-                        <a href="{% url 'employee_detail' e.pk %}" class="btn btn-sm btn-outline-info"><i class="bi bi-eye"></i></a>
-                        <a href="{% url 'employee_update' e.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
-                        <a href="{% url 'employee_delete' e.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+                        {% if e.bank_account_number %}
+                            <span class="badge bg-light text-dark border" title="{{ e.bank_name }} - {{ e.bank_account_number }}"><i class="bi bi-bank text-primary"></i> Added</span>
+                        {% else %}
+                            <span class="badge bg-light text-muted border">Missing</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'employee_detail' e.pk %}" class="btn btn-sm btn-outline-info" title="View details"><i class="bi bi-eye"></i></a>
+                        <a href="{% url 'employee_update' e.pk %}" class="btn btn-sm btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
+                        {% if e.employment_status == 'TERMINATED' %}
+                            <form method="post" action="{% url 'employee_toggle_status' e.pk %}" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="reactivate">
+                                <button type="submit" class="btn btn-sm btn-outline-success" title="Reactivate employee"><i class="bi bi-person-check"></i></button>
+                            </form>
+                        {% else %}
+                            <form method="post" action="{% url 'employee_toggle_status' e.pk %}" class="d-inline" onsubmit="return confirm('Deactivate this employee?');">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="deactivate">
+                                <button type="submit" class="btn btn-sm btn-outline-warning" title="Deactivate (Set to Terminated)"><i class="bi bi-person-slash"></i></button>
+                            </form>
+                        {% endif %}
+                        <a href="{% url 'employee_delete' e.pk %}" class="btn btn-sm btn-outline-danger" title="Permanently delete"><i class="bi bi-trash"></i></a>
                     </td>
                 </tr>
             {% empty %}
